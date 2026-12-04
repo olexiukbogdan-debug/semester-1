@@ -1,96 +1,111 @@
-from decimal import Decimal
+# Лямбда-функція для форматування ціни у формат ххх.ххгрн
+format_price = lambda price: f"{price:.2f}грн"
+
+# Каталог товарів (список словників)
+products = [
+    {"id": 1, "name": "Ноутбук", "price": 25000.0, "stock": 5},
+    {"id": 2, "name": "Мишка", "price": 550.5, "stock": 10},
+    {"id": 3, "name": "Клавіатура", "price": 1200.0, "stock": 7},
+]
+
+cart = []
+ADMIN_PASSWORD = "1234"
 
 
-class Product:
-    def __init__(self, name, price, stock):
-        self.name = name
-        self.price = Decimal(price)
-        self.stock = stock
+def show_catalog():
+    print("\n--- КАТАЛОГ ТОВАРІВ ---")
+    # filter + lambda: показуємо лише товари, які є в наявності
+    available = filter(lambda p: p["stock"] > 0, products)
+    for p in available:
+        print(f"{p['id']}. {p['name']} — {format_price(p['price'])}")
 
 
-class Shop:
-    def __init__(self):
-        self.products = {
-            1: Product("Хліб", "32.50", 12),
-            2: Product("Молоко", "45.90", 8),
-            3: Product("Яблука", "68.00", 15),
-        }
-        self.cart = {}
+def add_to_cart():
+    show_catalog()
+    pid = int(input("Введіть ID товару: "))
+    qty = int(input("Введіть кількість: "))
 
-    def catalog(self):
-        for number, product in sorted(self.products.items(), key=lambda item: item[1].name):
-            print(f"{number}. {product.name} — {product.price:.2f}грн ({product.stock} шт.)")
+    # Пошук товару за ID через filter + lambda
+    found = list(filter(lambda p: p["id"] == pid, products))
+    if not found:
+        print("Товар не знайдено.")
+        return
 
-    def add(self, number, amount):
-        product = self.products.get(number)
-        if product and 0 < amount <= product.stock - self.cart.get(number, 0):
-            self.cart[number] = self.cart.get(number, 0) + amount
-            print("Товар додано.")
-        else:
-            print("Перевірте номер товару, кількість і залишок.")
-
-    def show_cart(self):
-        total = Decimal("0")
-        for number, amount in self.cart.items():
-            product = self.products[number]
-            cost = product.price * amount
-            total += cost
-            print(f"{product.name}: {amount} шт. — {cost:.2f}грн")
-        print(f"Разом: {total:.2f}грн" if self.cart else "Кошик порожній.")
-
-    def remove(self, number, amount):
-        if number in self.cart and amount > 0:
-            self.cart[number] -= amount
-            if self.cart[number] <= 0:
-                del self.cart[number]
-            print("Кошик оновлено.")
-        else:
-            print("Такого товару немає у кошику.")
-
-    def buy(self):
-        if not self.cart:
-            print("Кошик порожній.")
-            return
-        self.show_cart()
-        for number, amount in self.cart.items():
-            self.products[number].stock -= amount
-        self.cart.clear()
-        print("Покупку оформлено!")
+    product = found[0]
+    if product["stock"] >= qty and qty > 0:
+        cart.append({"product": product, "qty": qty})
+        print("Товар додано в кошик!")
+    else:
+        print("Недостатньо товару на складі.")
 
 
-def number(prompt):
-    try:
-        return int(input(prompt))
-    except ValueError:
-        return 0
+def remove_from_cart():
+    if not cart:
+        print("Кошик порожній.")
+        return
+
+    print("\n--- ВАШ КОШИК ---")
+    for i, item in enumerate(cart):
+        print(f"{i + 1}. {item['product']['name']} — {item['qty']} шт.")
+
+    idx = int(input("Введіть номер товару для видалення: ")) - 1
+    if 0 <= idx < len(cart):
+        cart.pop(idx)
+        print("Товар видалено з кошика!")
+    else:
+        print("Невірний номер.")
 
 
-def main():
-    shop = Shop()
-    while True:
-        print("\n1 Каталог | 2 Додати | 3 Кошик | 4 Видалити | 5 Купити | 6 Адмін | 0 Вихід")
-        choice = input("Вибір: ")
-        if choice == "1":
-            shop.catalog()
-        elif choice == "2":
-            shop.add(number("Номер товару: "), number("Кількість: "))
-        elif choice == "3":
-            shop.show_cart()
-        elif choice == "4":
-            shop.remove(number("Номер товару: "), number("Кількість: "))
-        elif choice == "5":
-            shop.buy()
-        elif choice == "6":
-            if input("Логін: ") == "admin" and input("Пароль: ") == "1234":
-                for product in shop.products.values():
-                    print(f"{product.name}: {product.stock} шт.")
-            else:
-                print("Неправильний логін або пароль.")
-        elif choice == "0":
-            break
-        else:
-            print("Невідомий пункт меню.")
+def buy_cart():
+    if not cart:
+        print("Кошик порожній.")
+        return
+
+    # map + lambda для підрахунку загальної вартості
+    total = sum(map(lambda item: item["product"]["price"] * item["qty"], cart))
+
+    # Списуємо куплену кількість зі складу
+    for item in cart:
+        item["product"]["stock"] -= item["qty"]
+
+    print(f"Покупка успішна! До сплати: {format_price(total)}")
+    cart.clear()
 
 
-if __name__ == "__main__":
-    main()
+def admin_panel():
+    pwd = input("Введіть пароль адміністратора (1234): ")
+    if pwd == ADMIN_PASSWORD:
+        print("\n--- ЗАЛИШКИ НА СКЛАДІ ---")
+        for p in products:
+            print(f"{p['id']}. {p['name']} | Ціна: {format_price(p['price'])} | Залишок: {p['stock']} шт.")
+    else:
+        print("Невірний пароль!")
+
+
+# --- ГОЛОВНИЙ ЦИКЛ ПРОГРАМИ ---
+while True:
+    print("\n=== МІНІ-МАГАЗИН ===")
+    print("1. Переглянути каталог товарів")
+    print("2. Додати товар у кошик")
+    print("3. Видалити товар з кошика")
+    print("4. Купити товари з кошика")
+    print("5. Увійти як адміністратор (залишки)")
+    print("0. Вихід")
+
+    choice = input("Оберіть дію: ")
+
+    if choice == "1":
+        show_catalog()
+    elif choice == "2":
+        add_to_cart()
+    elif choice == "3":
+        remove_from_cart()
+    elif choice == "4":
+        buy_cart()
+    elif choice == "5":
+        admin_panel()
+    elif choice == "0":
+        print("До побачення!")
+        break
+    else:
+        print("Невірний вибір!")
