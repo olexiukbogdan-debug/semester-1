@@ -31,6 +31,13 @@ python -m pip install -r requirements.txt
 
 Запуск: `python lab4/main.py`.
 
+## Лабораторна робота 7
+
+У папці `lab7` є Telegram echo bot на `aiogram`. Токен задається у файлі
+`lab7/.env`, який не додається до Git.
+
+Встановлення залежностей і запуск описані в [інструкції lab7](lab7/README.md).
+
 ## GitHub
 
 [Репозиторій semester-1](https://github.com/olexiukbogdan-debug/semester-1)
